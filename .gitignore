@@ -22,6 +22,8 @@ coverage.xml
 # Local uploads and reports (commercial)
 api/uploads/*
 !api/uploads/.gitkeep
+# Resultado de ejemplo generado en runtime (no versionar)
+api/uploads/resultado.csv
 
 # Logs
 *.log

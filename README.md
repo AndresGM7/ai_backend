@@ -74,7 +74,7 @@ Note: This public branch intentionally omits the commercial data upload/download
   - Batch ingestion and background jobs
 
 - Author
-  - Andrés Giraldo (@AndresGM7) – andresgiraldo1988@gmail.com
+  - Andrés Giraldo (@AndresGM7) – hello@andresgiraldo.dev – https://andresgiraldo.dev
   - License: MIT
 
 ---
@@ -155,5 +155,5 @@ Nota: Esta rama pública omite intencionalmente el módulo comercial de carga/de
   - Ingesta batch y trabajos en background
 
 - Autor
-  - Andrés Giraldo (@AndresGM7) – andresgiraldo1988@gmail.com
+  - Andrés Giraldo (@AndresGM7) – hello@andresgiraldo.dev – https://andresgiraldo.dev
   - Licencia: MIT

@@ -3,7 +3,7 @@ name = "aibackend"
 version = "0.1.0"
 description = "Sistema de Optimización de Precios con IA - API asíncrona con FastAPI y LangChain"
 authors = [
-    "Andrés Giraldo <andresgiraldo1988@gmail.com>"
+    "Andrés Giraldo <hello@andresgiraldo.dev>"
 ]
 readme = "README.md"
 package-mode = false
