@@ -3,10 +3,31 @@ import logging
 import json
 import time
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, PlainTextResponse
 
 from api.routes import chat, stream, pricing
 from models.schemas import StatusResponse
+
+# Optional Prometheus metrics
+try:
+    from prometheus_client import Histogram, Counter, generate_latest, CONTENT_TYPE_LATEST
+    PROM_ENABLED = True
+except Exception:
+    Histogram = None  # type: ignore
+    Counter = None  # type: ignore
+    generate_latest = None  # type: ignore
+    CONTENT_TYPE_LATEST = "text/plain; version=0.0.4; charset=utf-8"  # fallback
+    PROM_ENABLED = False
+
+# Define Prometheus metrics if available
+if PROM_ENABLED:
+    REQUEST_LATENCY = Histogram(
+        "request_latency_seconds", "Request latency", buckets=(0.01, 0.05, 0.1, 0.2, 0.5, 1, 2, 5)
+    )
+    REQUEST_COUNT = Counter("requests_total", "Total HTTP requests", ["method", "path", "status"])
+else:
+    REQUEST_LATENCY = None  # type: ignore
+    REQUEST_COUNT = None  # type: ignore
 
 
 # ============================================
@@ -93,6 +114,15 @@ async def measure_latency(request: Request, call_next):
     # Add header with latency
     response.headers["X-Process-Time"] = f"{latency:.2f}ms"
 
+    # Prometheus instrumentation (seconds)
+    if PROM_ENABLED and REQUEST_LATENCY is not None and REQUEST_COUNT is not None:
+        REQUEST_LATENCY.observe(latency / 1000.0)
+        try:
+            REQUEST_COUNT.labels(method=request.method, path=request.url.path, status=str(response.status_code)).inc()
+        except Exception:
+            # Fallback if label values invalid
+            REQUEST_COUNT.labels(method=request.method, path="/", status=str(response.status_code)).inc()
+
     # Log if latency is high
     if latency > 200:
         logger.warning(f"High latency detected: {latency:.2f}ms for {request.url.path}")
@@ -132,7 +162,7 @@ async def status():
 
 @app.get("/metrics")
 async def get_metrics():
-    """Return latency percentiles and basic health info."""
+    """Return latency percentiles and basic health info (JSON)."""
     return {
         "latency_ms": {
             "p50": round(latency_metrics["p50"], 2),
@@ -143,3 +173,14 @@ async def get_metrics():
         "total_requests": len(latency_metrics["requests"]),
         "status": "healthy" if latency_metrics["p95"] < 300 else "degraded"
     }
+
+
+@app.get("/metrics-prom")
+async def metrics_prometheus():
+    """Prometheus metrics exposition endpoint (if prometheus_client installed)."""
+    if not PROM_ENABLED or generate_latest is None:
+        return JSONResponse(status_code=503, content={
+            "detail": "prometheus_client not installed. Install 'prometheus-client' to enable /metrics-prom."
+        })
+    data = generate_latest()  # type: ignore
+    return PlainTextResponse(content=data, media_type=CONTENT_TYPE_LATEST)
